@@ -18,3 +18,6 @@ Install Node 22 and dependencies, start Appium with the appropriate driver and r
 Custom Extent-style HTML reports and failure screenshots; no Allure. Reports are worker-isolated.
 ## Validation
 The included scenario targets mobile web. Native and hybrid scenarios need a real application and selectors. Pinch and zoom, cloud execution and multi-device validation are outstanding.
+
+## Extended modules
+AndroidGestures and IOSGestures wrap driver-specific commands. DeviceActions exposes lifecycle, alert, keyboard, orientation and platform-dependent commands. MobileActions retries read-only transient errors, never blindly repeats a tap. DEVICES_JSON accepts independent device entries with UDIDs and optional ports. TAGS defaults to @web; use @native or @hybrid with APP and corresponding selector. The Android CI matrix runs on manual dispatch or weekly schedule. Unit tests cover retry and exception behavior. Native/hybrid, cloud and device commands require runtime validation. The .env.example is a reference; export variables in your shell before execution.

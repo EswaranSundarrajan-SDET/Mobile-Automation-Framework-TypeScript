@@ -13,5 +13,10 @@ export class MobileGestures {
  const dx=direction==='left'?-1:direction==='right'?1:0,dy=direction==='up'?-1:direction==='down'?1:0;
  await this.swipe(x,y,Math.round(x+dx*width*.3),Math.round(y+dy*height*.3));
  }
+ async pinch(x:number,y:number,start:number,end:number){
+ const finger=(id:string,sign:number)=>({type:'pointer' as const,id,parameters:{pointerType:'touch' as const},actions:[{type:'pointerMove' as const,duration:0,x:x+sign*start,y},{type:'pointerDown' as const,button:0},{type:'pointerMove' as const,duration:500,x:x+sign*end,y},{type:'pointerUp' as const,button:0}]});
+ await execute('multi-touch pinch',async()=>{try{await browser.performActions([finger('left',-1),finger('right',1)]);}finally{await browser.releaseActions();}});
+ }
+ async zoom(x:number,y:number){await this.pinch(x,y,30,100);}
  async native(command:string,args:Record<string,unknown>){return execute(command,async()=>browser.execute('mobile: '+command,args));}
 }

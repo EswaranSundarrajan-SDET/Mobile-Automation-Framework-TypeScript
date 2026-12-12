@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "wdio run wdio.conf.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:unit": "tsx --test framework-tests/*.test.ts"
   },
   "devDependencies": {
     "@wdio/cli": "^9.0.0",

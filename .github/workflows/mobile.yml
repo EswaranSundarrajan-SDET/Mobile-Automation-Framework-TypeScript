@@ -1,5 +1,10 @@
 name: Mobile automation
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 1'
 jobs:
   typecheck:
     runs-on: ubuntu-latest
@@ -10,8 +15,13 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run typecheck
+      - run: npm run test:unit
   android:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [33, 34]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,10 +33,12 @@ jobs:
       - run: appium driver install uiautomator2@4
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
           script: appium > /tmp/appium.log 2>&1 & sleep 10; npm test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mobile-reports
+          name: mobile-reports-${{ matrix.api }}
           path: reports/
