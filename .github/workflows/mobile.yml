@@ -17,6 +17,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
   android:
+    needs: typecheck
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     strategy:
       fail-fast: false
@@ -36,9 +37,43 @@ jobs:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          script: appium > /tmp/appium.log 2>&1 & sleep 10; npm test
+          script: appium > /tmp/appium.log 2>&1 & for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4723/status && break; sleep 2; done; curl -fsS http://127.0.0.1:4723/status && npm test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mobile-reports-${{ matrix.api }}
-          path: reports/
+          path: |
+            reports/
+            /tmp/appium.log
+
+  ios:
+    needs: typecheck
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm install -g appium@2
+      - run: appium driver install xcuitest@9
+      - name: Boot available iPhone and run Safari smoke
+        shell: bash
+        run: |
+          export UDID=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const d=Object.values(JSON.parse(s).devices).flat().find(x=>x.name.startsWith("iPhone"));if(!d)process.exit(1);console.log(d.udid)})')
+          test -n "$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          export PLATFORM=ios
+          appium > /tmp/appium.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4723/status && break; sleep 2; done
+          curl -fsS http://127.0.0.1:4723/status
+          npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-reports
+          path: |
+            reports/
+            /tmp/appium.log
