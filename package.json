@@ -1,0 +1,20 @@
+{
+  "name": "mobile-automation-framework-typescript",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "wdio run wdio.conf.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@wdio/cli": "^9.0.0",
+    "@wdio/local-runner": "^9.0.0",
+    "@wdio/cucumber-framework": "^9.0.0",
+    "@wdio/reporter": "^9.0.0",
+    "@wdio/globals": "^9.0.0",
+    "webdriverio": "^9.0.0",
+    "typescript": "^5.7.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.0.0"
+  }
+}

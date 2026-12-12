@@ -1,0 +1,32 @@
+name: Mobile automation
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
+  android:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm install -g appium@2
+      - run: appium driver install uiautomator2@4
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          script: appium > /tmp/appium.log 2>&1 & sleep 10; npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-reports
+          path: reports/
