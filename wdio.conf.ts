@@ -19,5 +19,5 @@ export const config: WebdriverIO.Config = {
  onPrepare:()=>{process.env.MOBILE_RUN_ID=randomUUID();},
  onComplete:(exitCode)=>{if(process.env.MOBILE_RUN_ID)finishReport(process.env.MOBILE_RUN_ID,exitCode);},
  before:async()=>{await Session.initialize();},
- afterStep:async(step,_scenario,result)=>{log('bdd-step',{passed:result.passed});let screenshot:string|undefined;if(!result.passed){await captureFailure().catch(console.error);screenshot=await browser.takeScreenshot().catch(()=>undefined);}if(process.env.MOBILE_RUN_ID)recordStep(process.env.MOBILE_RUN_ID,{name:step.text,status:result.passed?'PASS':result.error?'FAIL':'SKIP',duration:Number(result.duration)||0,error:result.error?.message,screenshot,device:process.env.DEVICE_NAME||process.env.PLATFORM||'Android'});}
+ afterStep:async(step,_scenario,result)=>{log('bdd-step',{passed:result.passed});let screenshot:string|undefined;if(!result.passed){await captureFailure().catch(console.error);screenshot=await browser.takeScreenshot().catch(()=>undefined);}if(process.env.MOBILE_RUN_ID)recordStep(process.env.MOBILE_RUN_ID,{name:step.text,status:result.passed?'PASS':result.error?'FAIL':'SKIP',duration:Number(result.duration)||0,error:result.error,screenshot,device:process.env.DEVICE_NAME||process.env.PLATFORM||'Android'});}
 };
