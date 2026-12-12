@@ -16,10 +16,19 @@ jobs:
         with:
           node-version: 22
       - run: npm install --package-lock-only --ignore-scripts
-      - name: Audit dependencies
-        run: npm audit --json --audit-level=high > dependency-audit.json
+      - name: Apply compatible dependency security fixes
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts --json > remediation.json || test -s remediation.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: Audit remediated dependencies
+        run: npm audit --json --audit-level=low > dependency-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dependency-audit
-          path: dependency-audit.json
+          name: dependency-remediation
+          path: |
+            package-lock.json
+            remediation.json
+            dependency-audit.json
