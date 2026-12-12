@@ -2,10 +2,12 @@ import {browser,$} from '@wdio/globals';
 import {execute} from '../exceptions/automation-error.js';
 import {retry} from '../utilities/retry.js';
 import {MobileGestures} from '../gestures/mobile-gestures.js';
+import {validateLocators} from '../utilities/locator-policy.js';
+import {log} from '../utilities/logger.js';
 const transient=(e:unknown)=>e instanceof Error && /stale element|no such element/i.test(e.message);
 export class MobileActions {
  async find(selectors:string[],timeout=5000){
-  for(const selector of selectors){const element=$(selector);try{await element.waitForDisplayed({timeout});return element;}catch(e){if(!(e instanceof Error)||!/timeout|still not displayed|not found|no such element|stale element/i.test(e.message))throw e;}}
+  for(const [index,selector] of validateLocators(selectors).entries()){const element=$(selector);try{await element.waitForDisplayed({timeout});if(index>0)log('fallback-locator',{index});return element;}catch(e){if(!(e instanceof Error)||!/timeout|still not displayed|not found|no such element|stale element/i.test(e.message))throw e;}}
   throw new Error('No visible locator: '+selectors.join(', '));
  }
  private async read<T>(name:string,s:string[],fn:(e:Awaited<ReturnType<MobileActions['find']>>)=>Promise<T>){return execute(name,()=>retry(async()=>fn(await this.find(s)),transient));}
