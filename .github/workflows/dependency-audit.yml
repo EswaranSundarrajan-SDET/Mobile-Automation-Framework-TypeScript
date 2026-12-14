@@ -11,24 +11,23 @@ jobs:
   audit:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: npm install --package-lock-only --ignore-scripts
-      - name: Apply compatible dependency security fixes
+      - run: npm install --ignore-scripts --package-lock-only
+      - name: Inspect dependency resolution
         run: |
-          npm audit fix --package-lock-only --ignore-scripts --json > remediation.json || test -s remediation.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run test:unit
-      - name: Audit remediated dependencies
-        run: npm audit --json --audit-level=low > dependency-audit.json
-      - uses: actions/upload-artifact@v4
+          npm ls --package-lock-only --depth=0
+          npm audit --json > dependency-audit.json || test -s dependency-audit.json
+          node -e 'for(const [name,v] of Object.entries(require("./dependency-audit.json").vulnerabilities)) console.log(name,v.range,JSON.stringify(v.via.map(x=>x.title||x)))'
+      - run: npm audit --audit-level=low
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: dependency-remediation
+          name: dependency-audit
           path: |
             package-lock.json
-            remediation.json
             dependency-audit.json

@@ -5,12 +5,17 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 2 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   typecheck:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm install
@@ -25,39 +30,45 @@ jobs:
         api: [33, 34]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm install
-      - run: npm install -g appium@2
-      - run: appium driver install uiautomator2@4
+      - run: npm install -g appium@3
+      - run: appium driver install uiautomator2
+      - name: Enable Android hardware acceleration
+        run: |
+          test -c /dev/kvm
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          test -w /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
+          disable-linux-hw-accel: false
           target: google_apis
           arch: x86_64
-          script: appium > /tmp/appium.log 2>&1 & for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4723/status && break; sleep 2; done; curl -fsS http://127.0.0.1:4723/status && npm test
-      - uses: actions/upload-artifact@v4
+          script: bash scripts/ci-device.sh
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: mobile-reports-${{ matrix.api }}
           path: |
             reports/
-            /tmp/appium.log
+            appium.log
 
   ios:
     needs: typecheck
     if: github.event_name != 'pull_request'
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm install
-      - run: npm install -g appium@2
-      - run: appium driver install xcuitest@9
+      - run: npm install -g appium@3
+      - run: appium driver install xcuitest
       - name: Boot available iPhone and run Safari smoke
         shell: bash
         run: |
@@ -66,14 +77,11 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           export PLATFORM=ios
-          appium > /tmp/appium.log 2>&1 &
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4723/status && break; sleep 2; done
-          curl -fsS http://127.0.0.1:4723/status
-          npm test
-      - uses: actions/upload-artifact@v4
+          bash scripts/ci-device.sh
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ios-reports
           path: |
             reports/
-            /tmp/appium.log
+            appium.log
